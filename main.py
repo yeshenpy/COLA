@@ -9,7 +9,6 @@ os.environ ['OPENBLAS_NUM_THREADS'] = str(cpu_num)
 os.environ ['MKL_NUM_THREADS'] = str(cpu_num)
 os.environ ['VECLIB_MAXIMUM_THREADS'] = str(cpu_num)
 os.environ ['NUMEXPR_NUM_THREADS'] = str(cpu_num)
-os.environ["WANDB_API_KEY"] = "b26af16f098a021f99a7de6c84df44c8a5728033"
 #os.environ["WANDB_MODE"] = "offline"
 torch.set_num_threads(cpu_num)
 import argparse

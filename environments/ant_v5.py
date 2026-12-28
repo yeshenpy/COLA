@@ -1,6 +1,4 @@
-# Ant-v2 env
-# two objectives
-# x-axis speed, y-axis speed
+# Ant-5d: forward speed and four speed-adjusted leg effort rewards.
 
 import numpy as np
 from gym import utils
@@ -33,12 +31,12 @@ class AntEnv(mujoco_env.MujocoEnv, utils.EzPickle):
         #survive_reward = 1.0
         #other_reward = - ctrl_cost + survive_reward
 
-        vx_reward =  (xposafter - xposbefore) / self.dt #+ other_reward
+        vx_reward = (xposafter - xposbefore) / self.dt
 
-        energy_one = 4.0 - 4.0 * np.square(a[0:2]).mean()  #+ survive_reward  +
-        energy_two = 4.0 - 4.0 * np.square(a[2:4]).mean() # + survive_reward
-        energy_three = 4.0 - 4.0 * np.square(a[4:6]).mean()  # + survive_reward
-        energy_four = 4.0 - 4.0 * np.square(a[6:8]).mean() # + survive_reward
+        energy_one = 4.0 - 2.0 * np.square(a[0:2]).sum() + vx_reward
+        energy_two = 4.0 - 2.0 * np.square(a[2:4]).sum() + vx_reward
+        energy_three = 4.0 - 2.0 * np.square(a[4:6]).sum() + vx_reward
+        energy_four = 4.0 - 2.0 * np.square(a[6:8]).sum() + vx_reward
 
         #reward = self.cost_weights[0] * vx_reward + self.cost_weights[1] * vy_reward
         state = self.state_vector()

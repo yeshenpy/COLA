@@ -1,6 +1,4 @@
-# HalfCheetah-v2 env
-# two objectives
-# running speed, energy efficiency
+# HalfCheetah-5d: speed, jump height, front, middle and rear effort.
 
 import numpy as np
 from gym import utils
@@ -35,9 +33,11 @@ class HalfCheetahEnv(mujoco_env.MujocoEnv, utils.EzPickle):
 
         reward_run_x = 0.5*(xposafter - xposbefore)/self.dt +alive_bonus
         reward_jump = 20 * (height - self.init_qpos[1]) + alive_bonus
-        reward_energy_1 = 4.0 - 3.0 * np.square([action[0], action[3]]).mean() + alive_bonus
-        reward_energy_2 = 4.0 - 3.0 * np.square(action[1:3]).mean() + alive_bonus
-        reward_energy_3 = 4.0 - 3.0 * np.square(action[3:5]).mean() + alive_bonus
+        # XML order: bthigh, bshin, bfoot, fthigh, fshin, ffoot.
+        # The two thigh joints represent the middle group.
+        reward_energy_1 = 4.0 - 1.5 * np.square(action[4:6]).sum() + alive_bonus
+        reward_energy_2 = 4.0 - 1.5 * np.square(action[[0, 3]]).sum() + alive_bonus
+        reward_energy_3 = 4.0 - 1.5 * np.square(action[1:3]).sum() + alive_bonus
         done = not (abs(ang) < np.deg2rad(50))
         # if self.steps > self._max_episode_steps:
         #     done = True

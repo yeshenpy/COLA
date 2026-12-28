@@ -27,8 +27,7 @@ class HalfCheetahEnv(mujoco_env.MujocoEnv, utils.EzPickle):
         ob = self._get_obs()
         alive_bonus = 1.0
 
-        reward_run = 0.5* (xposafter - xposbefore)/self.dt
-        reward_run = reward_run + alive_bonus
+        reward_run = (xposafter - xposbefore) / self.dt + alive_bonus
         reward_energy = 4.0 - 1.0 * np.square(action).sum() + alive_bonus
 
         done = not (abs(ang) < np.deg2rad(50))

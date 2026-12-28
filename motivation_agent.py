@@ -10,7 +10,7 @@ from base import QMemory
 
 from model import TwinnedQNetwork, GaussianPolicy, Latent_Encoder
 from utils import grad_false, hard_update, soft_update, to_batch,\
-    update_params, RunningMeanStats
+    update_params, RunningMeanStats, select_target_q
 import random
 from multi_step import *
 from datetime import datetime
@@ -711,16 +711,7 @@ class SacAgent:
                 critic_input = torch.cat([critic_input, next_actions], -1)
 
             next_q1, next_q2 = self.critic_target(critic_input, preference, preference)
-            
-            #We choose argmin_Q (ωTQ)
-            w_q1 = torch.einsum('ij,j->i',[next_q1, preference[0] ])
-            w_q2 = torch.einsum('ij,j->i',[next_q2, preference[0] ])
-            mask = torch.lt(w_q1,w_q2)
-            mask = mask.repeat([1,self.env.reward_num])
-            mask = torch.reshape(mask, next_q1.shape)
-
-            minq = torch.where( mask, next_q1, next_q2)
-                
+            minq = select_target_q(next_q1, next_q2, preference)
             next_q = minq + self.alpha * next_entropies
 
         target_q = rewards + (1.0 - dones) * self.gamma_n * next_q

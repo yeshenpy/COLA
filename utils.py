@@ -3,6 +3,14 @@ import numpy as np
 import torch
 
 
+def select_target_q(q1, q2, preference):
+    """Select the lower-scoring critic's entire Q-vector per transition."""
+    score1 = (q1 * preference).sum(dim=-1, keepdim=True)
+    score2 = (q2 * preference).sum(dim=-1, keepdim=True)
+    # A single decision per row broadcasts across objectives. Ties go to Q2.
+    return torch.where(score1 < score2, q1, q2)
+
+
 def to_batch(state, action, reward, next_state, done, device):
     state = torch.FloatTensor(state).unsqueeze(0).to(device)
     preference = torch.FloatTensor(state).unsqueeze(0).to(device)

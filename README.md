@@ -1,114 +1,114 @@
-# (NeurIPS 2025) COLA: Towards Efficient Multi-Objective Reinforcement Learning with Conflict Objective Regularization in Latent Space
+# COLA · NeurIPS 2025
 
-**:triangular_flag_on_post: SOTA Performance** This repository contains the official implementation of **COLA**, a *general-policy* Multi-Objective Reinforcement Learning (MORL) framework that learns in a shared latent space and mitigates optimization conflicts across preferences.
+**Towards Efficient Multi-Objective Reinforcement Learning with Conflict Objective Regularization in Latent Space**
 
-**Paper:** COLA: Towards Efficient Multi-Objective Reinforcement Learning with Conflict Objective Regularization in Latent Space (NeurIPS 2025). 
+[Conference paper](https://proceedings.neurips.cc/paper_files/paper/2025/file/745aab792345825f8b4b6219aaf285fe-Paper-Conference.pdf) · [OpenReview](https://openreview.net/forum?id=Cldpn7H3NN) · [Citation](#citation)
 
-## ✨ Overview
+> [!IMPORTANT]
+> **Choose the implementation that matches your experiment.** The results in the paper describe Version 1. Version 2 changes the Bellman target and three reward definitions. We have not established how these changes affect the published scores.
+>
+> [Version 1 · Paper reproduction](#paper-reproduction) · [Version 2 · Corrected implementation](#corrected-implementation) · [Corrections and reproducibility notes](#corrections-and-reproducibility-notes)
 
-COLA addresses two key challenges in general-policy MORL:
-- **Objective-agnostic Latent Dynamics Model (OADM):** builds a shared latent space capturing environment dynamics via temporal consistency, enabling efficient knowledge sharing across diverse preferences.
-- **Conflict Objective Regularization (COR):** regularizes value updates when optimization directions under different preferences conflict, stabilizing value approximation and improving policy learning.
+| Version | Use it for | Target Q selection | Task rewards |
+| --- | --- | --- | --- |
+| [1 · Paper reproduction](#paper-reproduction) | Comparing with the published experiments | Original mask | Original environments |
+| [2 · Corrected implementation](#corrected-implementation) | Training new models and baselines | One complete Q-vector per transition | Revised HalfCheetah-2d, HalfCheetah-5d and Ant-5d |
 
-We adopt **Envelope SAC** as the backbone (general-policy) algorithm and condition both value and policy on preferences to cover the entire preference space.
+## Overview
 
+COLA trains a single policy conditioned on the user's objective weights. The **Objective-agnostic Latent Dynamics Model (OADM)** learns shared state-transition features. **Conflict Objective Regularization (COR)** constrains changes to the critic when optimization directions conflict. In the released implementation, the gradient cosine similarity in Eq. (6) uses each critic's final linear layer. The optimizer updates all critic layers.
 
-## ✅ Features
+## Installation
 
-- **Objective-agnostic latent space (OADM):** compact state & state–action representations for efficient multi-objective optimization.
-- **Conflict-aware value learning (COR):** reduces interference among preferences when their optimization directions conflict.
-- **General policy conditioning:** learn a single policy \(\pi(a\mid s, \omega)\) that generalizes across preferences \(\omega\).
-- **CPU-friendly:** the code supports CPU-only training for MuJoCo-based tasks.
-
-## 🔧 Installation
-
-We recommend using Conda.
+Both versions use the original Gym and MuJoCo stack. The environment specification targets Python 3.7, Gym 0.15.3, MuJoCo 2.0 and `mujoco-py` 2.0.2.9. The native MuJoCo installation is a separate prerequisite. Run the following commands in the selected source directory on Linux.
 
 ```bash
-git clone <your-repo-url>
-cd COLA
-
-# Option A: create from provided environment file
-conda env create -f environment.yml
+conda env create -f environment.yml -n cola
 conda activate cola
-
-# Option B: create a fresh env (example)
-conda create -n cola python=3.10 -y
-conda activate cola
-pip install -r requirements.txt
+export WANDB_MODE=offline
 ```
 
-## 🚀 Quick Start
+For online logging, use your own W&B login. Keep each version in its own directory so that local logs and saved return vectors stay separate.
 
-Train COLA on a 2D multi-objective Ant task:
+## Paper reproduction
+
+**Version 1** preserves the training and environment code from the [historical snapshot `c437df0`](https://github.com/yeshenpy/COLA/tree/c437df0ef28169e9356ea54505350ffde13d925a). If you already have the `COLA-paper` folder, run the [training commands](#training) there.
+
+To prepare it from a full Git clone of Version 2, run the following from the corrected repository root. The copy step replaces only the two historical launchers with their credential-free counterparts.
 
 ```bash
-python main.py   --env_id "MO-Ant-2d"   --seed 1   --Use_Critic_Preference   --Use_Policy_Preference   --Policy_use_latent   --Policy_use_s   --Policy_use_w   --Critic_use_both   --Critic_use_s   --Critic_use_a   --latent_dim 50   --regular_alpha 0.001   --regular_bar 0.25
+git worktree add --detach ../COLA-paper c437df0ef28169e9356ea54505350ffde13d925a &&
+  cp main.py motivation.py ../COLA-paper/ &&
+  cd ../COLA-paper
 ```
 
-You can also use the pre-configured launcher in `run.sh` to reproduce experiments for all tasks.
+Follow the [training commands](#training) in that directory. The paper reports five independent runs with a budget of 3 million environment steps per run. The released launcher demonstrates one seed per task and `main.py` sets a longer training horizon of 8 million steps. For comparisons at the paper's budget, retain evaluations at or below 3 million steps and report the seeds and checkpoint selection rule you used.
 
-## 🌍 Supported Environments
+## Corrected implementation
 
-We follow the paper’s multi-objective MuJoCo tasks (2–5 objectives). Example task set:
+**Version 2** is the code in this directory. In the two-version archive, use the `COLA-corrected` folder. The corrections are active by default. Run these checks from the corrected directory, then follow the same [training commands](#training).
 
-- **2D:** `MO-HalfCheetah-2d`, `MO-Hopper-2d`, `MO-Walker-2d`, `MO-Ant-2d`  
-- **3D:** `MO-Hopper-3d`, `MO-Ant-3d`  
-- **4D:** `MO-Ant-4d`  
-- **5D:** `MO-HalfCheetah-5d`, `MO-Hopper-5d`, `MO-Ant-5d`
-
-Each task runs for 500 steps per episode, with objectives including forward/axis speed, jump height, and energy efficiency; some 4D/5D variants add per-limb energy costs.
-
-## 📊 Training 
-
-### Preference grids
-During training/evaluation we use preference grids to cover the space and report:
-- **HV (Hypervolume)** and **UT (Utility)** on the discovered policies.
-- Typical preference step sizes (per paper):  
-  - 2-objective: `0.005`  
-  - 3-objective: `0.05`  
-  - 4-objective: `0.2`  
-  - 5-objective: `0.2`
-  
-More details can be found in the Appendix of paper.
-
-### Hardware
-Experiments can be run on CPU; GPU is optional.
-
-## 📁 Project Structure
-
-```
-COLA/
-├── agent.py              # SAC-based agent with COLA changes
-├── main.py               # Training entry
-├── model.py              # Networks (policy/critic/encoders)
-├── base.py               # Replay & utils
-├── utils.py              # Helpers (logging, eval, etc.)
-├── hypervolume.py        # Hypervolume computation
-├── compute_hv.py         # HV/UT evaluation utilities
-├── multi_step.py         # Multi-step learning utils
-├── environments/         # MuJoCo multi-objective tasks & assets
-├── run.sh                # Repro scripts
-├── requirements.txt
-├── environment.yml
-└── README.md
+```bash
+python -m unittest discover -s tests -v
 ```
 
-## 🧪 Baselines
+Use matching reward definitions for every method in a comparison. The Q-selection change affects training, so evaluating an old checkpoint alone cannot measure its effect.
 
-We compare against representative MORL baselines used in the paper:
-- **PGMORL**
-- **Envelope SAC**
-- **CAPQL**
-- **Q-Pensive**
+## Training
 
-## 📈 Results at a Glance
+Run the following command from **one** of the two directories. This starts a single Ant-2d run using the settings from [`run.sh`](run.sh).
 
-Across a range of multi-objective continuous-control tasks (2–5 objectives), COLA exhibits **higher sample efficiency** and **better final HV/UT** than state-of-the-art general-policy methods, owing to OADM (efficient knowledge sharing) and COR (conflict-aware value learning). See the paper for full plots and numbers.
+```bash
+mkdir -p logs
+python main.py --env_id MO-Ant-v2 --seed 1 --old_Q_update_freq 1 --regular_bar 0.25 \
+  --consider_other --regular_alpha 0.001 --prefer 0 --buf_num 0 --q_freq 1000 \
+  --EA_policy_num 0 --RL_policy_num 0 --iso_sigma 0.005 --line_sigma 0.05 \
+  --Use_Critic_Preference --Use_Policy_Preference --train_with_fixed_preference \
+  --latent_dim 50 --reward_coef 1.0 --dynamic_coef 1.0 --value_coef 1.0 \
+  --encoder_update_freq 1 --Policy_use_latent --Policy_use_s --Policy_use_w \
+  --Critic_use_both --Critic_use_s --Critic_use_a --use_avg
+```
 
-## :heart: Citation
+To start all ten examples instead, run `mkdir -p logs && bash run.sh`. The script launches ten background jobs in parallel. Repeat runs with distinct `--seed` values when aggregating results.
 
-If you use this repository, please cite the paper:
+| Objectives | Registered environment IDs |
+| --- | --- |
+| 2 | `MO-Ant-v2`, `MO-New-HalfCheetah-v2`, `MO-Hopper-v2`, `MO-Walker2d-v2` |
+| 3 | `MO-Hopper-v3`, `MO-Ant-v3` |
+| 4 | `MO-Ant-v4` |
+| 5 | `MO-HalfCheetah-v5`, `MO-Hopper-v5`, `MO-Ant-v5` |
+
+## Corrections and reproducibility notes
+
+Thank you to everyone who opened a GitHub issue. Your reports helped us identify errors in COLA. We wrote our original contributions by hand, without assistance from large language models (LLMs). We later used LLMs to help review the paper and code and prepare these corrections.
+
+### Target Q-value selection
+
+Version 1 repeats and reshapes a batch of critic choices. This can combine objectives from different critics or apply the wrong choice to a transition. Version 2 scores the critics separately for each transition and uses a single decision across all objectives. It selects the complete Q-vector with the lower weighted score and keeps the second critic on ties.
+
+Both [`agent.py`](agent.py) and [`motivation_agent.py`](motivation_agent.py) use [`select_target_q`](utils.py). See [Issue #3](https://github.com/yeshenpy/COLA/issues/3#issuecomment-7617903973) for the original report and verification.
+
+We inherited the [original selection block](https://github.com/rl-bandits-lab/Q-Pensieve/blob/bb48d3b382d090d5566f3f5aa4250c4a960252ec/agent.py#L278-L285) from Q-Pensieve. Because the [Q-Pensieve paper](https://openreview.net/pdf?id=AwWaBXLIJE) had passed peer review at ICLR 2023, we relied too heavily on the accompanying code and did not check that block carefully enough. We apologize for this oversight.
+
+### Reward definitions
+
+The experiments used the Version 1 environments. Version 2 implements the changes below. See [Appendix B](https://proceedings.neurips.cc/paper_files/paper/2025/file/745aab792345825f8b4b6219aaf285fe-Paper-Conference.pdf#page=14) and [Issue #2](https://github.com/yeshenpy/COLA/issues/2#issuecomment-7618431478).
+
+| Task | Version 1 · Paper | Version 2 · Corrected |
+| --- | --- | --- |
+| [HalfCheetah-2d](environments/new_half_cheetah.py) | R1 = `0.5 * vx + 1` | R1 = `vx + 1`, without a speed cap |
+| [HalfCheetah-5d](environments/half_cheetah_v5.py) | R3–R5 use `[0,3]`, `[1,2]`, `[3,4]` | R3–R5 use `[4,5]`, `[0,3]`, `[1,2]` |
+| [Ant-5d](environments/ant_v5.py) | Only R1 includes forward velocity | R1 is unchanged. Each of R2–R5 also includes `+vx` |
+
+HalfCheetah actuator indices are zero-based. The [model](environments/assets/half_cheetah.xml) has no independent torso actuator. Version 2 uses the front shin and foot for R3, both thigh joints as the middle group for R4, and the rear shin and foot for R5. Each actuator contributes to exactly one effort term.
+
+### Figure 6 task name
+
+The five-objective ablation in [Figure 6](https://proceedings.neurips.cc/paper_files/paper/2025/file/745aab792345825f8b4b6219aaf285fe-Paper-Conference.pdf#page=10) is **HalfCheetah-5d**. Section 4.3 incorrectly calls it Hopper-5d.
+
+## Citation
+
+If you use this repository, please cite the paper.
 
 ```bibtex
 @inproceedings{Li2025COLA,
@@ -120,10 +120,10 @@ If you use this repository, please cite the paper:
 }
 ```
 
-## 📄 License
+## License
 
 This project is released under the terms in `LICENSE`.
 
-## 📫 Contact
+## Contact
 
-For questions or issues, please open a GitHub issue or contact me.
+For questions about either version, please [open an issue](https://github.com/yeshenpy/COLA/issues) or contact us.
