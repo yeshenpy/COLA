@@ -7,7 +7,13 @@ This repository contains the official implementation of **COLA**, a *general-pol
 [Conference paper](https://proceedings.neurips.cc/paper_files/paper/2025/file/745aab792345825f8b4b6219aaf285fe-Paper-Conference.pdf) · [OpenReview](https://openreview.net/forum?id=Cldpn7H3NN) · [Citation](#heart-citation) · [Quick Start](#-quick-start)
 
 > [!IMPORTANT]
-> **Choose the implementation that matches your experiment.** The results in the paper describe Version 1. Version 2 changes the Bellman target and three reward definitions. We have not established how these changes affect the published scores.
+> **Why we provide two versions of COLA**
+>
+> We sincerely thank everyone who opened a GitHub issue. Your reports helped us identify two problems we had overlooked. [Issue #2](https://github.com/yeshenpy/COLA/issues/2) highlighted differences between the rewards used in three tasks and their descriptions in Appendix B. [Issue #3](https://github.com/yeshenpy/COLA/issues/3) showed how our target Q-value selection could mix outputs from two critics for a single transition.
+>
+> We wrote our original contributions to COLA by hand, without assistance from large language models (LLMs). After receiving these reports, we used LLMs to help us review both the paper and the code for additional errors and omissions. We also used them to help prepare these corrections.
+>
+> We preserve **Version 1** so readers can reproduce the experiments reported in the paper. **Version 2** corrects the reward definitions and target Q-value selection for new experiments. We have not yet measured how these changes affect the published scores.
 >
 > [Version 1 · Paper reproduction](#paper-reproduction) · [Version 2 · Corrected implementation](#corrected-implementation) · [Corrections and reproducibility notes](#corrections-and-reproducibility-notes)
 
@@ -157,31 +163,43 @@ These results describe [Version 1](#paper-reproduction). We have not measured th
 
 ## Corrections and reproducibility notes
 
-Thank you to everyone who opened a GitHub issue. Your reports helped us identify errors in COLA. We wrote our original contributions by hand, without assistance from large language models (LLMs). We later used LLMs to help review the paper and code and prepare these corrections.
+<a name="reward-definitions"></a>
 
-### Target Q-value selection
+### 1. Environment reward definitions (Appendix B)
 
-Version 1 repeats and reshapes a batch of critic choices. This can combine objectives from different critics or apply the wrong choice to a transition. Version 2 scores the critics separately for each transition and uses a single decision across all objectives. It selects the complete Q-vector with the lower weighted score and keeps the second critic on ties.
-
-Both [`agent.py`](agent.py) and [`motivation_agent.py`](motivation_agent.py) use [`select_target_q`](utils.py). See [Issue #3](https://github.com/yeshenpy/COLA/issues/3#issuecomment-7617903973) for the original report and verification.
-
-We inherited the [original selection block](https://github.com/rl-bandits-lab/Q-Pensieve/blob/bb48d3b382d090d5566f3f5aa4250c4a960252ec/agent.py#L278-L285) from Q-Pensieve. Because the [Q-Pensieve paper](https://openreview.net/pdf?id=AwWaBXLIJE) had passed peer review at ICLR 2023, we relied too heavily on the accompanying code and did not check that block carefully enough. We apologize for this oversight.
-
-### Reward definitions
-
-The experiments used the Version 1 environments. Version 2 implements the changes below. See [Appendix B](https://proceedings.neurips.cc/paper_files/paper/2025/file/745aab792345825f8b4b6219aaf285fe-Paper-Conference.pdf#page=14) and [Issue #2](https://github.com/yeshenpy/COLA/issues/2#issuecomment-7618431478).
+We trained and evaluated the policies reported in the paper using the **Version 1** environments. The descriptions of the following three tasks in [Appendix B](https://proceedings.neurips.cc/paper_files/paper/2025/file/745aab792345825f8b4b6219aaf285fe-Paper-Conference.pdf#page=14) differ from the rewards used in those experiments.
 
 | Task | Version 1 · Paper | Version 2 · Corrected |
 | --- | --- | --- |
 | [HalfCheetah-2d](environments/new_half_cheetah.py) | R1 = `0.5 * vx + 1` | R1 = `vx + 1`, without a speed cap |
 | [HalfCheetah-5d](environments/half_cheetah_v5.py) | R3–R5 use `[0,3]`, `[1,2]`, `[3,4]` | R3–R5 use `[4,5]`, `[0,3]`, `[1,2]` |
-| [Ant-5d](environments/ant_v5.py) | Only R1 includes forward velocity | R1 is unchanged. Each of R2–R5 also includes `+vx` |
+| [Ant-5d](environments/ant_v5.py) | Only R1 includes forward velocity. R2–R5 measure the effort of each leg. | R1 is unchanged. Each of R2–R5 also includes `+vx` |
 
 HalfCheetah actuator indices are zero-based. The [model](environments/assets/half_cheetah.xml) has no independent torso actuator. Version 2 uses the front shin and foot for R3, both thigh joints as the middle group for R4, and the rear shin and foot for R5. Each actuator contributes to exactly one effort term.
 
-### Figure 6 task name
+To reproduce the paper, use the **Version 1** environment definitions and the environment IDs in [`run.sh`](run.sh). See [Issue #2](https://github.com/yeshenpy/COLA/issues/2#issuecomment-7618431478) for our clarification.
+
+<a name="figure-6-task-name"></a>
+
+### 2. Typographical error in Section 4.3
 
 The five-objective ablation in [Figure 6](https://proceedings.neurips.cc/paper_files/paper/2025/file/745aab792345825f8b4b6219aaf285fe-Paper-Conference.pdf#page=10) is **HalfCheetah-5d**. Section 4.3 incorrectly calls it Hopper-5d.
+
+<a name="target-q-value-selection"></a>
+
+### 3. Target Q-value selection
+
+In Version 1, repeating and reshaping the selection mask can mix Q-values from two critics or apply one transition's choice to another. In Version 2, we compute each critic's preference-weighted score separately for each transition. We use the **complete Q-vector** from the critic with the lower score and select the second critic on ties.
+
+Both [`agent.py`](agent.py) and [`motivation_agent.py`](motivation_agent.py) use [`select_target_q`](utils.py). See [Issue #3](https://github.com/yeshenpy/COLA/issues/3#issuecomment-7617903973) for the original report and verification.
+
+> We built COLA on the official implementation of [Q-Pensieve (ICLR 2023)](https://openreview.net/pdf?id=AwWaBXLIJE). We inherited both the [target Q-value selection error](https://github.com/rl-bandits-lab/Q-Pensieve/blob/bb48d3b382d090d5566f3f5aa4250c4a960252ec/agent.py#L278-L285) and an [incorrect entry in the two-objective evaluation list](https://github.com/rl-bandits-lab/Q-Pensieve/blob/bb48d3b382d090d5566f3f5aa4250c4a960252ec/agent.py#L22) from that implementation.
+>
+> Because the Q-Pensieve paper had passed peer review, we placed too much trust in the accompanying code. We should have checked the components we reused more carefully. We sincerely apologize for this oversight.
+
+---
+
+We hope these clarifications help readers reproduce the published experiments and use the corrected implementation in future work. We apologize for any inconvenience caused. If you encounter further issues, please [contact us](#-contact) or [open a GitHub issue](https://github.com/yeshenpy/COLA/issues).
 
 <a name="citation"></a>
 
