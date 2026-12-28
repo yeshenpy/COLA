@@ -13,7 +13,9 @@ This repository contains the official implementation of **COLA**, a *general-pol
 >
 > We wrote our original contributions to COLA by hand, without assistance from large language models (LLMs). After receiving these reports, we used LLMs to help us review both the paper and the code for additional errors and omissions. We also used them to help prepare these corrections.
 >
-> We preserve **Version 1** so readers can reproduce the experiments reported in the paper. **Version 2** corrects the reward definitions and target Q-value selection for new experiments. We have not yet measured how these changes affect the published scores.
+> **We recommend Version 1 for reproducing the paper's results.** Despite the issues described above, Version 1 can reproduce the strong performance reported in our paper when run with the original training and evaluation settings.
+>
+> **Version 2** corrects the reward definitions and target Q-value selection. We have not yet evaluated Version 2 in full training runs, so we do not know how its performance compares with the published results.
 >
 > [Version 1 · Paper reproduction](#paper-reproduction) · [Version 2 · Corrected implementation](#corrected-implementation) · [Corrections and reproducibility notes](#corrections-and-reproducibility-notes)
 
